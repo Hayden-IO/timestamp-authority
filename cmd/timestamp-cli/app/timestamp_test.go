@@ -16,14 +16,17 @@
 package app
 
 import (
+	"io"
 	"math/big"
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/digitorus/timestamp"
 	"github.com/sigstore/timestamp-authority/v2/pkg/client/mock"
+	ts "github.com/sigstore/timestamp-authority/v2/pkg/generated/client/timestamp"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 	"go.uber.org/goleak"
@@ -199,5 +202,34 @@ func TestFetchTimestampRejectsUnrelatedNonce(t *testing.T) {
 		if _, err := os.Stat(out); (err == nil) != tc.expectSuccess {
 			t.Errorf("unexpected response file state '%v': %v", tc.caseDesc, err)
 		}
+	}
+}
+
+// berTSAClient responds with BER instead of a DER-encoded timestamp response.
+type berTSAClient struct {
+	ts.ClientService
+}
+
+func (berTSAClient) GetTimestampResponse(_ *ts.GetTimestampResponseParams, w io.Writer, _ ...ts.ClientOption) (*ts.GetTimestampResponseOK, *ts.GetTimestampResponseCreated, error) {
+	_, err := w.Write([]byte{0x30, 0x06, 0x30, 0x80, 0x05, 0x00, 0x00, 0x00})
+	return nil, nil, err
+}
+
+func TestFetchTimestampRejectsBER(t *testing.T) {
+	var blankCmd = &cobra.Command{}
+	addTimestampFlags(blankCmd)
+	out := filepath.Join(t.TempDir(), "response.tsr")
+	if err := blankCmd.ParseFlags([]string{"--artifact", "timestamp.go", "--out", out}); err != nil {
+		t.Fatalf("unexpected error parsing flags: %v", err)
+	}
+	if err := viper.BindPFlags(blankCmd.Flags()); err != nil {
+		t.Fatalf("unexpected error initializing viper: %v", err)
+	}
+
+	if _, err := fetchTimestamp(berTSAClient{}); err == nil || !strings.Contains(err.Error(), "invalid DER") {
+		t.Errorf("expected BER response to be rejected, got: %v", err)
+	}
+	if _, err := os.Stat(out); err == nil {
+		t.Error("expected no response file to be written")
 	}
 }

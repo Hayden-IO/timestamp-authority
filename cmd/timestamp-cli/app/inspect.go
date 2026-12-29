@@ -23,6 +23,7 @@ import (
 	"github.com/digitorus/timestamp"
 	"github.com/sigstore/timestamp-authority/v2/cmd/timestamp-cli/app/format"
 	"github.com/sigstore/timestamp-authority/v2/pkg/log"
+	"github.com/sigstore/timestamp-authority/v2/pkg/verification"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -57,7 +58,7 @@ var inspectCmd = &cobra.Command{
 			return nil, fmt.Errorf("error reading request from TSR file: %w", err)
 		}
 
-		ts, err := timestamp.ParseResponse(tsrBytes)
+		ts, err := verification.ParseTimestampResponse(tsrBytes)
 		if err != nil {
 			return nil, err
 		}

@@ -34,6 +34,7 @@ import (
 	"github.com/sigstore/timestamp-authority/v2/pkg/client"
 	ts "github.com/sigstore/timestamp-authority/v2/pkg/generated/client/timestamp"
 	"github.com/sigstore/timestamp-authority/v2/pkg/log"
+	"github.com/sigstore/timestamp-authority/v2/pkg/verification"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 )
@@ -171,7 +172,7 @@ func fetchTimestamp(tsClient ts.ClientService) (any, error) {
 	}
 
 	// validate that timestamp is parseable
-	ts, err := timestamp.ParseResponse(respBytes.Bytes())
+	ts, err := verification.ParseTimestampResponse(respBytes.Bytes())
 	if err != nil {
 		return nil, err
 	}

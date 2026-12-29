@@ -59,6 +59,16 @@ func TestInspect(t *testing.T) {
 	}
 }
 
+func TestInspect_RejectsBER(t *testing.T) {
+	tsrPath := filepath.Join(t.TempDir(), "response.tsr")
+	if err := os.WriteFile(tsrPath, []byte{0x30, 0x06, 0x30, 0x80, 0x05, 0x00, 0x00, 0x00}, 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	out := runCliErr(t, "inspect", "--timestamp", tsrPath)
+	outputContains(t, out, "invalid DER")
+}
+
 func TestTimestamp(t *testing.T) {
 	restapiURL := createServer(t)
 

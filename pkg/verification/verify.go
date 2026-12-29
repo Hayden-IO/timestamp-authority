@@ -312,11 +312,12 @@ func verifyNonce(requestNonce *big.Int, opts VerifyOpts) error {
 }
 
 // VerifyTimestampResponse verifies the timestamp response using a timestamp certificate chain.
+// The response must be DER-encoded. BER encodings are rejected.
 // Note: This function does not perform CRL/OCSP certificate revocation checks.
 func VerifyTimestampResponse(tsrBytes []byte, artifact io.Reader, opts VerifyOpts) (*timestamp.Timestamp, error) {
 	// Verify the status of the TSR does not contain an error
-	// handled by the timestamp.ParseResponse function
-	ts, err := timestamp.ParseResponse(tsrBytes)
+	// handled by the ParseTimestampResponse function
+	ts, err := ParseTimestampResponse(tsrBytes)
 	if err != nil {
 		pe := timestamp.ParseError("")
 		if errors.As(err, &pe) {

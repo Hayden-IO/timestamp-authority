@@ -948,6 +948,14 @@ func TestVerifyTimestampResponseWithOutOfChainCert(t *testing.T) {
 	}
 }
 
+func TestVerifyTimestampResponseRejectsBER(t *testing.T) {
+	ber := []byte{0x30, 0x06, 0x30, 0x80, 0x05, 0x00, 0x00, 0x00}
+	_, err := VerifyTimestampResponse(ber, strings.NewReader("TestRequest"), VerifyOpts{})
+	if err == nil || !strings.Contains(err.Error(), "invalid DER") {
+		t.Errorf("expected BER response to be rejected, got: %v", err)
+	}
+}
+
 func TestVerifyLeafAndIntermediatesTimestampingEKU(t *testing.T) {
 	leaf := &x509.Certificate{
 		ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageTimeStamping},
